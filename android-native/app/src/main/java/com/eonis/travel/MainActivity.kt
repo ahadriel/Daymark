@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking:()->Unit) {
     var refresh by remember { mutableIntStateOf(0) }
