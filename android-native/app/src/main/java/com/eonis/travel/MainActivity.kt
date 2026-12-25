@@ -135,7 +135,7 @@ private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking
         val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say an expense, for example: 500 rupees for food")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say: add 500 rupees for food")
         }
         runCatching { voiceLauncher.launch(speechIntent) }
             .onFailure { voiceError = "Speech recognition is unavailable on this device. You can still enter the expense manually." }
