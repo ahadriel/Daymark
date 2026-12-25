@@ -207,7 +207,7 @@ class MainActivity:ComponentActivity(){
        item{Button(onClick={selectedLedger=e.id;showEntry=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Add,null);Spacer(Modifier.width(8.dp));Text("Add transaction")}}
        item{SectionTitle("Transactions",selectedEntries.size.toString()+" entries · "+e.kind)}
        if(selectedEntries.isEmpty())item{EmptyPanel("No transactions yet","Add an income or expense to begin this ledger.")}
-       items(selectedEntries.reversed()){x->InfoPanel(if(x.kind=="income")Icons.Filled.TrendingUp else Icons.Filled.ReceiptLong,x.title,x.category+" · "+date(x.time),(if(x.kind=="income")+"+" else "−")+cash(x.amount)+" · "+x.payment)}
+       items(selectedEntries.reversed()){x->InfoPanel(if(x.kind=="income")Icons.Filled.TrendingUp else Icons.Filled.ReceiptLong,x.title,x.category+" · "+date(x.time),(if(x.kind=="income") "+" else "−")+cash(x.amount)+" · "+x.payment)}
       }
      }
     }
