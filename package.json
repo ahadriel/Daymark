@@ -23,7 +23,8 @@
     "@supabase/supabase-js": "^2.57.4",
     "lucide-react": "^0.545.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "@capacitor-community/speech-recognition": "^8.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.0",
@@ -39,9 +40,25 @@
   "build": {
     "appId": "com.daymark.app",
     "productName": "EONIS",
-    "directories": { "output": "release" },
-    "files": ["dist/**/*", "desktop/**/*", "package.json"],
-    "win": { "target": ["nsis"], "artifactName": "EONIS-${version}-Setup.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "EONIS-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
