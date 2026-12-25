@@ -86,8 +86,18 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFFFF7A24), secondary = Color(0xFF56C7B7),
-                background = Color(0xFF090B10), surface = Color(0xFF141922)
+                primary = Color(0xFFC27B49),
+                onPrimary = Color(0xFF21150E),
+                secondary = Color(0xFF879078),
+                onSecondary = Color(0xFF10170F),
+                tertiary = Color(0xFFE2B987),
+                background = Color(0xFF171F29),
+                onBackground = Color(0xFFEEE6D8),
+                surface = Color(0xFF202D38),
+                onSurface = Color(0xFFEEE6D8),
+                surfaceVariant = Color(0xFF293745),
+                onSurfaceVariant = Color(0xFFABB2B5),
+                outline = Color(0xFF46535D)
             )) {
                 EonisHome(
                     context = this,
@@ -146,7 +156,7 @@ private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking
             launchVoiceEntry()
         }
     }
-    Scaffold(containerColor=Color(0xFF090B10), topBar={ TopAppBar(title={ Text("EONIS",color=Color.White) }, colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF090B10))) }) { pad ->
+    Scaffold(containerColor=Color(0xFF171F29), topBar={ TopAppBar(title={ Text("EONIS",color=Color(0xFFEEE6D8)) }, colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF090B10))) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal=16.dp), verticalArrangement=Arrangement.spacedBy(12.dp), contentPadding=PaddingValues(bottom=28.dp)) {
             item {
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -156,11 +166,11 @@ private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking
                 }
             }
             if(tab=="Overview") {
-                item { Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27)),shape=RoundedCornerShape(22.dp)) {
+                item { Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF202D38)),shape=RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Text("TRIP DISTANCE",color=Color(0xFF56C7B7),style=MaterialTheme.typography.labelMedium)
+                        Text("TRIP DISTANCE",color=Color(0xFFE2B987),style=MaterialTheme.typography.labelMedium)
                         Text(String.format(Locale.US,"%.1f km",LocalData.tripKm(context)),color=Color.White,style=MaterialTheme.typography.headlineLarge)
-                        Text(if(LocalData.tracking(context)) "Trip tracking is active" else "Trip tracking is paused",color=Color.LightGray)
+                        Text(if(LocalData.tracking(context)) "Trip tracking is active" else "Trip tracking is paused",color=Color(0xFFABB2B5))
                         Button(onClick={ if(LocalData.tracking(context)) onStopTracking() else onStartTracking() }) { Text(if(LocalData.tracking(context)) "Stop tracking" else "Start trip tracking") }
                     }
                 } }
