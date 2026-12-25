@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/eonis-2-android-react-travel-voice
+      - feature/eonis-copper-horizon
     paths:
       - "src/**"
       - "public/**"
