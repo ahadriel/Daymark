@@ -1,0 +1,128 @@
+/* EONIS — Copper Horizon visual system
+   Graphite foundations, olive/slate support, copper actions, amber highlights. */
+:root {
+  color-scheme: light;
+  --bg: #F1EADF;
+  --paper: #FBF7F0;
+  --sidebar: #E9E0D4;
+  --ink: #29313A;
+  --muted: #767A79;
+  --line: #DDD2C5;
+  --accent: #B96F3E;
+  --accent-soft: #F2E3D7;
+  --green: #68745C;
+  --shadow: 0 18px 55px rgba(40, 34, 28, .08);
+  --copper: #C27B49;
+  --amber: #E2B987;
+  --olive: #68745C;
+  --slate: #526777;
+  --surface-raised: #293745;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171F29;
+  --paper: #202D38;
+  --sidebar: #141D27;
+  --ink: #EEE6D8;
+  --muted: #A9ADB0;
+  --line: #35414A;
+  --accent: #C27B49;
+  --accent-soft: #3B2D27;
+  --green: #899579;
+  --shadow: 0 18px 55px rgba(0, 0, 0, .30);
+  --copper: #C27B49;
+  --amber: #E2B987;
+  --olive: #68745C;
+  --slate: #526777;
+  --surface-raised: #293745;
+}
+body { background: var(--bg); color: var(--ink); }
+::selection { background: color-mix(in srgb, var(--copper) 35%, transparent); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline-color: var(--copper);
+}
+.brand-symbol { background: #171F29; box-shadow: 0 0 0 1px #C27B4938, 0 5px 18px #0003; }
+.sidebar-nudge {
+  background: linear-gradient(145deg, #293745, #202D38 72%, #34413D);
+  color: #EEE6D8;
+  border: 1px solid #C27B4930;
+}
+.sidebar-nudge > svg { color: var(--amber); }
+.sidebar-nudge .eyebrow { color: #D9B18C; }
+.sidebar-nudge:after { border-color: #E2B98725; }
+.profile-chip { background: #C27B49; color: #171F29; }
+.connection-dot { background: var(--olive); }
+.connection-dot.connected { background: #9AAE82; }
+.nav-link.selected { box-shadow: inset 2px 0 0 var(--copper), 0 3px 12px rgba(0,0,0,.08); }
+.nav-link.selected svg, .text-link, .settings-tab.active { color: var(--accent); }
+.capture-plus, .empty-spark, .achievement-icon, .spark-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.primary-action { background: var(--accent); color: #171F29; }
+.primary-action:hover { filter: brightness(1.08); }
+.progress-track span { background: linear-gradient(90deg, #A66A42, #E2B987); }
+.progress-top svg, .progress-track + .progress-caption { color: var(--accent); }
+.nudge-panel {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 13%, var(--paper)), var(--paper));
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+.nudge-panel .spark-icon { background: color-mix(in srgb, var(--accent) 17%, var(--paper)); }
+.planner-callout {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  color: var(--accent);
+}
+.stat-icon { background: color-mix(in srgb, var(--olive) 18%, var(--paper)); color: var(--olive); }
+.stat-icon.warm { background: color-mix(in srgb, var(--copper) 17%, var(--paper)); color: var(--copper); }
+.stat-icon.cool { background: color-mix(in srgb, var(--slate) 16%, var(--paper)); color: var(--slate); }
+.priority-high i, .priority-urgent i { background: var(--copper); }
+.priority-urgent { color: var(--copper); }
+.week-day.is-today { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.timeline-item {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.timeline-item.event { border-color: color-mix(in srgb, var(--slate) 30%, var(--line)); border-left-color: var(--slate); }
+.heat-cell { background: color-mix(in srgb, var(--olive) 9%, var(--bg)); }
+.heat-1 { background: color-mix(in srgb, var(--olive) 22%, var(--bg)); }
+.heat-2 { background: color-mix(in srgb, var(--olive) 42%, var(--bg)); }
+.heat-3 { background: color-mix(in srgb, var(--olive) 65%, var(--bg)); }
+.heat-4 { background: var(--olive); }
+.accounting-balance-card {
+  color: var(--ink);
+  background: radial-gradient(ellipse at 88% 0%, #C27B4940 0%, transparent 46%),
+    linear-gradient(135deg, var(--paper), color-mix(in srgb, var(--olive) 16%, var(--paper)));
+  border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line));
+}
+.accounting-balance-card .overline { color: var(--accent); }
+.accounting-balance-card p, .accounting-balance-value small, .accounting-mini-stats span { color: var(--muted); }
+.accounting-mini-stats { border-top-color: var(--line); }
+.accounting-balance-card .accounting-positive { color: var(--olive) !important; }
+.accounting-balance-card .accounting-negative { color: var(--copper) !important; }
+.accounting-event-delete { border-color: color-mix(in srgb, #B85E55 35%, var(--line)); }
+:root[data-theme="dark"] .accounting-balance-card {
+  background: radial-gradient(ellipse at 88% 0%, #C27B4940 0%, transparent 46%),
+    linear-gradient(135deg, #202D38, #293745 72%, #343D37);
+  border-color: #C27B4950;
+}
+:root[data-theme="dark"] .accounting-balance-card .overline { color: #E2B987; }
+:root[data-theme="dark"] .accounting-balance-card p,
+:root[data-theme="dark"] .accounting-balance-value small,
+:root[data-theme="dark"] .accounting-mini-stats span { color: #C0B8AA; }
+:root[data-theme="dark"] .accounting-mini-stats { border-top-color: #FFFFFF25; }
+:root[data-theme="dark"] .accounting-balance-card .accounting-positive { color: #A8B58F !important; }
+:root[data-theme="dark"] .accounting-balance-card .accounting-negative { color: #E2B987 !important; }
+:root[data-theme="dark"] .accounting-event-delete {
+  background: #352326;
+  border-color: #75433D;
+  color: #E9B1A2;
+}
+:root[data-theme="dark"] .accounting-event-delete:hover { background: #482C2A; border-color: #A66A42; color: #F3D6C8; }
+:root[data-theme="dark"] .setting-icon { background: #293745; color: var(--amber); }
+:root[data-theme="dark"] .color-input { border-color: var(--line); background: var(--bg); }
+:root[data-theme="dark"] .profile-chip { background: #C27B49; color: #171F29; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

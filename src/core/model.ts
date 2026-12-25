@@ -107,6 +107,6 @@ export function createDefaultData(): DaymarkData {
         { title: 'Personal project', startMinute: 660, durationMinutes: 90 },
       ] },
     ],
-    preferences: { theme: 'light', accent: '#379b83', density: 'comfortable', weekStartsOn: 1 },
+    preferences: { theme: 'dark', accent: '#C27B49', density: 'comfortable', weekStartsOn: 1 },
   };
 }
