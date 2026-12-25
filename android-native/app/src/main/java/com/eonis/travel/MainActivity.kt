@@ -216,7 +216,7 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
 
 private fun parseVoiceExpense(raw:String): SpendLog? {
     if(raw.isBlank()) return null
-    val amount=Regex("""(?:₹|rs\\.?|rupees?\\s*)?(\\d+(?:\\.\\d{1,2})?)""",RegexOption.IGNORE_CASE)
+    val amount=Regex("""(?:₹|rs\.?|rupees?\s*)?(\d+(?:\.\d{1,2})?)""",RegexOption.IGNORE_CASE)
         .find(raw)?.groupValues?.get(1)?.toDoubleOrNull() ?: return null
     val lower=raw.lowercase(Locale.ROOT)
     val category=when {
