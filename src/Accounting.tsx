@@ -37,13 +37,14 @@ function money(value: number) { return new Intl.NumberFormat('en-IN', { style: '
 function id() { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 function escapeCsv(value: unknown) { const text = String(value ?? ''); return `"${text.replace(/"/g, '""')}"`; }
 
-export default function Accounting() {
+export default function Accounting({ mode = 'all' }: { mode?: 'all' | 'travel' }) {
   const [ledger, setLedger] = useState<LedgerData>(() => loadLedger());
   const [session, setSession] = useState<Session | null>(null);
   const [cloudState, setCloudState] = useState<'offline' | 'signed-out' | 'syncing' | 'synced' | 'error'>(supabase ? 'signed-out' : 'offline');
   const [lastSyncedAt, setLastSyncedAt] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
-  const [selectedId, setSelectedId] = useState('');
+  const selectionKey = mode === 'travel' ? 'eonis-selected-travel-account' : 'eonis-selected-account';
+  const [selectedId, setSelectedId] = useState(() => localStorage.getItem(selectionKey) ?? '');
   const [showNewEvent, setShowNewEvent] = useState(false);
   const [showNewTransaction, setShowNewTransaction] = useState(false);
   const [eventName, setEventName] = useState('');
@@ -115,7 +116,9 @@ export default function Accounting() {
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [syncToCloud]);
-  const selected = ledger.events.find((event) => event.id === selectedId) ?? ledger.events[0];
+  const visibleEvents = mode === 'travel' ? ledger.events.filter((event) => event.kind === 'Travel') : ledger.events;
+  const selected = visibleEvents.find((event) => event.id === selectedId) ?? visibleEvents[0];
+  useEffect(() => { if (selected?.id) localStorage.setItem(selectionKey, selected.id); }, [selected?.id, selectionKey]);
   const eventTransactions = useMemo(() => selected ? ledger.transactions.filter((transaction) => transaction.eventId === selected.id).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)) : [], [ledger.transactions, selected]);
   const filteredTransactions = useMemo(() => eventTransactions.filter((transaction) => (!statementStart || transaction.date >= statementStart) && (!statementEnd || transaction.date <= statementEnd)), [eventTransactions, statementStart, statementEnd]);
   const closingBalance = (items: Transaction[], opening: number) => opening + items.reduce((total, item) => total + (item.kind === 'income' ? item.amount : -item.amount), 0);
@@ -128,8 +131,8 @@ export default function Accounting() {
   function createEvent(event: FormEvent) {
     event.preventDefault();
     if (!eventName.trim() || !Number.isFinite(Number(openingBalance)) || Number(openingBalance) < 0) return;
-    const nextEvent: AccountEvent = { id: id(), name: eventName.trim(), kind: eventKind, openingBalance: Number(openingBalance), startDate: eventDate || today(), description: eventDescription.trim(), createdAt: new Date().toISOString() };
-    persist({ ...ledger, events: [nextEvent, ...ledger.events] }); setSelectedId(nextEvent.id); setShowNewEvent(false); setEventName(''); setOpeningBalance('0'); setEventDescription(''); setNotice('Accounting event created.');
+    const nextEvent: AccountEvent = { id: id(), name: eventName.trim(), kind: mode === 'travel' ? 'Travel' : eventKind, openingBalance: Number(openingBalance), startDate: eventDate || today(), description: eventDescription.trim(), createdAt: new Date().toISOString() };
+    persist({ ...ledger, events: [nextEvent, ...ledger.events] }); setSelectedId(nextEvent.id); localStorage.setItem(selectionKey, nextEvent.id); setShowNewEvent(false); setEventName(''); setOpeningBalance('0'); setEventDescription(''); setNotice('Accounting event created.');
   }
   function createTransaction(event: FormEvent) {
     event.preventDefault();
@@ -200,8 +203,8 @@ export default function Accounting() {
     {notice && <div className="accounting-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss notice">×</button></div>}
     <div className="accounting-type-row">{(['Daily', 'Travel', 'Custom'] as EventKind[]).map((kind) => <button key={kind} className={eventKind === kind ? 'accounting-type active' : 'accounting-type'} onClick={() => { setEventKind(kind); setShowNewEvent(true); }}><span>{kind === 'Daily' ? '◷' : kind === 'Travel' ? '↗' : '✳'}</span><b>{kind}</b><small>{kind === 'Daily' ? 'Everyday money' : kind === 'Travel' ? 'Trips & journeys' : 'Anything you define'}</small></button>)}</div>
     <div className="accounting-layout">
-      <aside className="accounting-events panel"><div className="panel-heading"><div><span className="overline">YOUR LEDGERS</span><h2>Events</h2></div><button className="icon-button" onClick={() => setShowNewEvent(true)} aria-label="Create event"><Plus size={17} /></button></div>
-        {ledger.events.length === 0 ? <div className="accounting-empty"><Wallet size={24} /><b>No events yet</b><p>Create a Daily, Travel, or Custom ledger to get started.</p><button className="button-soft" onClick={() => setShowNewEvent(true)}>Create first event</button></div> : <div className="accounting-event-list">{ledger.events.map((event) => <button key={event.id} className={selected?.id === event.id ? 'accounting-event selected' : 'accounting-event'} onClick={() => { setSelectedId(event.id); setStatementMode(false); }}><span className="accounting-event-kind">{event.kind}</span><b>{event.name}</b><small>{event.startDate}</small><strong>{money(closingBalance(ledger.transactions.filter((t) => t.eventId === event.id), event.openingBalance))}</strong></button>)}</div>}
+      <aside className="accounting-events panel"><div className="panel-heading"><div><span className="overline">{mode === 'travel' ? 'YOUR JOURNEYS' : 'YOUR LEDGERS'}</span><h2>{mode === 'travel' ? 'Travel accounts' : 'Events'}</h2></div><button className="icon-button" onClick={() => setShowNewEvent(true)} aria-label="Create event"><Plus size={17} /></button></div>
+        {visibleEvents.length === 0 ? <div className="accounting-empty"><Wallet size={24} /><b>{mode === 'travel' ? 'No travel accounts yet' : 'No events yet'}</b><p>{mode === 'travel' ? 'Create a Travel account to start tracking this journey.' : 'Create a Daily, Travel, or Custom ledger to get started.'}</p><button className="button-soft" onClick={() => setShowNewEvent(true)}>Create {mode === 'travel' ? 'travel account' : 'first event'}</button></div> : <div className="accounting-event-list">{visibleEvents.map((event) => <button key={event.id} className={selected?.id === event.id ? 'accounting-event selected' : 'accounting-event'} onClick={() => { setSelectedId(event.id); localStorage.setItem(selectionKey, event.id); setStatementMode(false); }}><span className="accounting-event-kind">{event.kind}</span><b>{event.name}</b><small>{event.startDate}</small><strong>{money(closingBalance(ledger.transactions.filter((t) => t.eventId === event.id), event.openingBalance))}</strong></button>)}</div>}
       </aside>
       <section className="accounting-main">
         {selected ? <>
