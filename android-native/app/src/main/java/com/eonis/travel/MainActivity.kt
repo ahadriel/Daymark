@@ -70,6 +70,7 @@ object LocalData {
     fun ledgerEntries(c:Context)=runCatching{val a=JSONArray(p(c).getString("ledger_entries","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);LedgerEntry(o.getString("id"),o.getString("eventId"),o.getString("title"),o.getDouble("amount"),o.getString("kind"),o.getString("category"),o.getString("payment"),o.getLong("time"))}}.getOrDefault(emptyList())
     fun saveLedgerEntries(c:Context,x:List<LedgerEntry>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("eventId",it.eventId).put("title",it.title).put("amount",it.amount).put("kind",it.kind).put("category",it.category).put("payment",it.payment).put("time",it.time))};p(c).edit().putString("ledger_entries",a.toString()).apply()}
     fun tripKm(c:Context)=p(c).getFloat("trip_km",0f).toDouble()
+    fun setTripKm(c:Context,v:Double)=p(c).edit().putFloat("trip_km",v.toFloat()).apply()
     fun tracking(c:Context)=p(c).getBoolean("tracking",false)
     fun setTracking(c:Context,v:Boolean)=p(c).edit().putBoolean("tracking",v).apply()
     fun dark(c:Context)=p(c).getBoolean("dark",false)
