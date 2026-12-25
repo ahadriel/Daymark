@@ -16,6 +16,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 ## Current native MVP
 
 - Native trip dashboard and trip-distance tracking.
+- Copper Horizon native Material 3 palette: deep blue-charcoal surfaces, copper primary actions, warm amber highlights, and soft ivory text.
 - Fuel entries with odometer, litres, total cost and full-tank flag.
 - Full-to-full km/L calculation.
 - Food, toll, parking and other expense logging, including confirmed voice entry; when Android Auto projection is active, opening EONIS on the phone starts speech recognition while Maps remains on the car display.
@@ -28,4 +29,4 @@ Trip tracking is explicitly started by the user and runs as a visible location f
 
 The car experience is deliberately limited to fuel POIs and navigation. Expense entry and budget dashboards remain on the phone. The current service uses an allow-all host validator for development only; before a public/production release it must be replaced with a certificate allowlist and pass Android Auto review.
 
-All records are currently local to the device. No location history or expense data is uploaded.
+All trip, fuel, saved-place, and quick-expense records in this native MVP are currently local to the device. No location history or expense data is uploaded. Supabase account and cross-device sync still need to be connected to this native data model; the existing React app's Supabase integration and database schema are unchanged.
