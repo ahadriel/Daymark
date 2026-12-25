@@ -1,6 +1,8 @@
 package com.eonis.travel
 
 import android.Manifest
+import android.app.Activity
+import android.speech.RecognizerIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -112,6 +115,13 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
     val places= remember(refresh) { LocalData.places(context) }
     val totalSpend=spends.sumOf { it.amount }
     val currency=NumberFormat.getCurrencyInstance(Locale("en","IN"))
+    var voiceDraft by remember { mutableStateOf<SpendLog?>(null) }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            voiceDraft = parseVoiceExpense(spoken)
+        }
+    }
     Scaffold(containerColor=Color(0xFF090B10), topBar={ TopAppBar(title={ Text("EONIS",color=Color.White) }, colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF090B10))) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal=16.dp), verticalArrangement=Arrangement.spacedBy(12.dp), contentPadding=PaddingValues(bottom=28.dp)) {
             item {
@@ -160,6 +170,17 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
             }
             if(tab=="Expenses") {
                 item { Text("Add an expense",color=Color.White,style=MaterialTheme.typography.titleLarge) }
+                item {
+                    Button(onClick={
+                        val speechIntent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE,Locale.getDefault().toLanguageTag())
+                            putExtra(RecognizerIntent.EXTRA_PROMPT,"Say an expense, for example: 500 rupees fuel")
+                        }
+                        runCatching { voiceLauncher.launch(speechIntent) }
+                    },modifier=Modifier.fillMaxWidth()) { Text("🎙 Speak an expense") }
+                }
+                item { Text("Tap to dictate, review the amount and category, then confirm. Use voice entry only while parked.",color=Color(0xFF56C7B7),style=MaterialTheme.typography.bodySmall) }
                 item { OutlinedTextField(spendTitle,{spendTitle=it},label={Text("What was it?")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(spendAmount,{spendAmount=it},label={Text("Amount (₹)")},modifier=Modifier.fillMaxWidth()) }
                 item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Food","Toll","Parking","Other").forEach { FilterChip(selected=spendKind==it,onClick={spendKind=it},label={Text(it)}) } } }
@@ -177,7 +198,42 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
                 items(places) { p -> Text("${p.kind} · ${p.title}  (${p.lat}, ${p.lon})",color=Color.LightGray) }
             }
         }
+        voiceDraft?.let { draft ->
+            AlertDialog(
+                onDismissRequest={voiceDraft=null},
+                title={Text("Confirm voice expense")},
+                text={Text("I heard: ₹${String.format(Locale.US,"%.2f",draft.amount)} · ${draft.category}\n${draft.title}\n\nSave this expense?")},
+                confirmButton={ Button(onClick={
+                    LocalData.addSpend(context,draft)
+                    voiceDraft=null
+                    refresh++
+                }) { Text("Save expense") } },
+                dismissButton={ TextButton(onClick={voiceDraft=null}) { Text("Try again") } }
+            )
+        }
     }
+}
+
+private fun parseVoiceExpense(raw:String): SpendLog? {
+    if(raw.isBlank()) return null
+    val amount=Regex("""(?:₹|rs\\.?|rupees?\\s*)?(\\d+(?:\\.\\d{1,2})?)""",RegexOption.IGNORE_CASE)
+        .find(raw)?.groupValues?.get(1)?.toDoubleOrNull() ?: return null
+    val lower=raw.lowercase(Locale.ROOT)
+    val category=when {
+        listOf("fuel","petrol","diesel","gas station").any { it in lower } -> "Fuel"
+        listOf("toll","fastag").any { it in lower } -> "Toll"
+        "parking" in lower -> "Parking"
+        listOf("food","meal","restaurant","lunch","dinner","breakfast","coffee","snack").any { it in lower } -> "Food"
+        else -> "Other"
+    }
+    val title=when(category) {
+        "Fuel" -> "Fuel"
+        "Toll" -> "Toll"
+        "Parking" -> "Parking"
+        "Food" -> "Food"
+        else -> raw.take(60)
+    }
+    return SpendLog(title,amount,category,System.currentTimeMillis())
 }
 
 @Composable private fun MetricCard(label:String,value:String,modifier:Modifier=Modifier) {
