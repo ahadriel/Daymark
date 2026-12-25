@@ -1,6 +1,11 @@
 name: Build EONIS Native Android
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [feature/eonis-auto-voice-expenses]
+    paths:
+      - "android-native/**"
+      - ".github/workflows/build-native-android.yml"
   push:
     branches: [feature/android-auto-travel-companion, feature/eonis-auto-voice-expenses, feature/eonis-native-kotlin-compose]
     paths:
