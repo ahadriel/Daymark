@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.car.app.connection.CarConnection
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.NumberFormat
@@ -70,6 +71,7 @@ object LocalData {
 }
 
 class MainActivity : ComponentActivity() {
+    private var carProjectionActive by mutableStateOf(false)
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true || result[Manifest.permission.ACCESS_COARSE_LOCATION] == true) {
             ContextCompat.startForegroundService(this, Intent(this, TripLocationService::class.java))
@@ -79,6 +81,9 @@ class MainActivity : ComponentActivity() {
     private val notificationLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CarConnection(this).type.observe(this) { connectionType ->
+            carProjectionActive = connectionType == CarConnection.CONNECTION_TYPE_PROJECTION
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Color(0xFFFF7A24), secondary = Color(0xFF56C7B7),
@@ -86,6 +91,7 @@ class MainActivity : ComponentActivity() {
             )) {
                 EonisHome(
                     context = this,
+                    autoStartVoice = carProjectionActive,
                     onStartTracking = {
                         val p=mutableListOf(Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION)
                         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
@@ -103,7 +109,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking:()->Unit) {
+private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking:()->Unit, onStopTracking:()->Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     var tab by remember { mutableStateOf("Overview") }
     var odo by remember { mutableStateOf("") }; var litres by remember { mutableStateOf("") }; var fuelCost by remember { mutableStateOf("") }
@@ -116,10 +122,28 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
     val totalSpend=spends.sumOf { it.amount }
     val currency=NumberFormat.getCurrencyInstance(Locale("en","IN"))
     var voiceDraft by remember { mutableStateOf<SpendLog?>(null) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+    var autoVoiceStarted by remember { mutableStateOf(false) }
     val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             voiceDraft = parseVoiceExpense(spoken)
+            if (voiceDraft == null) voiceError = if (spoken.isBlank()) "No speech was recognized. Try again." else "I could not find an amount in that phrase. Try saying: 500 rupees for food."
+        }
+    }
+    val launchVoiceEntry: () -> Unit = {
+        val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say: add 500 rupees for food")
+        }
+        runCatching { voiceLauncher.launch(speechIntent) }
+            .onFailure { voiceError = "Speech recognition is unavailable on this device. You can still enter the expense manually." }
+    }
+    LaunchedEffect(autoStartVoice) {
+        if (autoStartVoice && !autoVoiceStarted) {
+            autoVoiceStarted = true
+            launchVoiceEntry()
         }
     }
     Scaffold(containerColor=Color(0xFF090B10), topBar={ TopAppBar(title={ Text("EONIS",color=Color.White) }, colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF090B10))) }) { pad ->
@@ -171,16 +195,9 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
             if(tab=="Expenses") {
                 item { Text("Add an expense",color=Color.White,style=MaterialTheme.typography.titleLarge) }
                 item {
-                    Button(onClick={
-                        val speechIntent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE,Locale.getDefault().toLanguageTag())
-                            putExtra(RecognizerIntent.EXTRA_PROMPT,"Say an expense, for example: 500 rupees fuel")
-                        }
-                        runCatching { voiceLauncher.launch(speechIntent) }
-                    },modifier=Modifier.fillMaxWidth()) { Text("🎙 Speak an expense") }
+                    Button(onClick=launchVoiceEntry,modifier=Modifier.fillMaxWidth()) { Text("🎙 Speak an expense") }
                 }
-                item { Text("Tap to dictate, review the amount and category, then confirm. Use voice entry only while parked.",color=Color(0xFF56C7B7),style=MaterialTheme.typography.bodySmall) }
+                item { Text(if (autoStartVoice) "Android Auto is connected. Voice entry starts when EONIS opens. Review and confirm before saving." else "Speak an expense, review the amount and category, then confirm. Use only when safely stopped.",color=Color(0xFF56C7B7),style=MaterialTheme.typography.bodySmall) }
                 item { OutlinedTextField(spendTitle,{spendTitle=it},label={Text("What was it?")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(spendAmount,{spendAmount=it},label={Text("Amount (₹)")},modifier=Modifier.fillMaxWidth()) }
                 item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Food","Toll","Parking","Other").forEach { FilterChip(selected=spendKind==it,onClick={spendKind=it},label={Text(it)}) } } }
@@ -197,6 +214,15 @@ private fun EonisHome(context: Context, onStartTracking:()->Unit, onStopTracking
                 item { Button(onClick={ val a=placeLat.toDoubleOrNull(); val b=placeLon.toDoubleOrNull(); if(placeTitle.isNotBlank() && a!=null && b!=null && a in -90.0..90.0 && b in -180.0..180.0) { LocalData.addPlace(context,SavedPlace(placeTitle,a,b,placeKind));placeTitle="";placeLat="";placeLon="";refresh++ } },modifier=Modifier.fillMaxWidth()) { Text("Save place") } }
                 items(places) { p -> Text("${p.kind} · ${p.title}  (${p.lat}, ${p.lon})",color=Color.LightGray) }
             }
+        }
+        voiceError?.let { message ->
+            AlertDialog(
+                onDismissRequest = { voiceError = null },
+                title = { Text("Voice entry") },
+                text = { Text(message) },
+                confirmButton = { TextButton(onClick = { voiceError = null; launchVoiceEntry() }) { Text("Try again") } },
+                dismissButton = { TextButton(onClick = { voiceError = null }) { Text("Close") } }
+            )
         }
         voiceDraft?.let { draft ->
             AlertDialog(
