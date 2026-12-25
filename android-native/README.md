@@ -18,7 +18,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 - Native trip dashboard and trip-distance tracking.
 - Fuel entries with odometer, litres, total cost and full-tank flag.
 - Full-to-full km/L calculation.
-- Food, toll, parking and other expense logging.
+- Food, toll, parking and other expense logging, including confirmed voice entry; when Android Auto projection is active, opening EONIS on the phone starts speech recognition while Maps remains on the car display.
 - Saved fuel/food places and opt-in arrival notifications after a 90-second dwell near a saved place.
 - Android Auto POI category screen listing saved fuel stops and handing navigation to the host.
 
