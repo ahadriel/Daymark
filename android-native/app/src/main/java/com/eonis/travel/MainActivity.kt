@@ -156,7 +156,7 @@ private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking
             launchVoiceEntry()
         }
     }
-    Scaffold(containerColor=Color(0xFF171F29), topBar={ TopAppBar(title={ Text("EONIS",color=Color(0xFFEEE6D8)) }, colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF090B10))) }) { pad ->
+    Scaffold(containerColor=Color(0xFF171F29), topBar={ TopAppBar(title={ Text("EONIS",color=Color(0xFFEEE6D8)) }, colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF171F29))) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal=16.dp), verticalArrangement=Arrangement.spacedBy(12.dp), contentPadding=PaddingValues(bottom=28.dp)) {
             item {
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -169,7 +169,7 @@ private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking
                 item { Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF202D38)),shape=RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Text("TRIP DISTANCE",color=Color(0xFFE2B987),style=MaterialTheme.typography.labelMedium)
-                        Text(String.format(Locale.US,"%.1f km",LocalData.tripKm(context)),color=Color.White,style=MaterialTheme.typography.headlineLarge)
+                        Text(String.format(Locale.US,"%.1f km",LocalData.tripKm(context)),color=Color(0xFFEEE6D8),style=MaterialTheme.typography.headlineLarge)
                         Text(if(LocalData.tracking(context)) "Trip tracking is active" else "Trip tracking is paused",color=Color(0xFFABB2B5))
                         Button(onClick={ if(LocalData.tracking(context)) onStopTracking() else onStartTracking() }) { Text(if(LocalData.tracking(context)) "Stop tracking" else "Start trip tracking") }
                     }
@@ -178,51 +178,51 @@ private fun EonisHome(context: Context, autoStartVoice: Boolean, onStartTracking
                     MetricCard("TRAVEL SPEND",currency.format(totalSpend),Modifier.weight(1f))
                     MetricCard("FUEL STOPS",fuels.size.toString(),Modifier.weight(1f))
                 } }
-                item { Text("Recent activity",color=Color.White,style=MaterialTheme.typography.titleLarge) }
-                items(spends.take(5)) { Text("• ${it.title}  ·  ${currency.format(it.amount)}",color=Color.LightGray) }
-                item { Text("Fuel economy is calculated between full-tank fills only.",color=Color(0xFF56C7B7)) }
+                item { Text("Recent activity",color=Color(0xFFEEE6D8),style=MaterialTheme.typography.titleLarge) }
+                items(spends.take(5)) { Text("• ${it.title}  ·  ${currency.format(it.amount)}",color=Color(0xFFABB2B5)) }
+                item { Text("Fuel economy is calculated between full-tank fills only.",color=Color(0xFFE2B987)) }
             }
             if(tab=="Fuel") {
-                item { Text("Log a fuel stop",color=Color.White,style=MaterialTheme.typography.titleLarge) }
+                item { Text("Log a fuel stop",color=Color(0xFFEEE6D8),style=MaterialTheme.typography.titleLarge) }
                 item { OutlinedTextField(odo,{odo=it},label={Text("Odometer (km)")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(litres,{litres=it},label={Text("Fuel added (litres)")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(fuelCost,{fuelCost=it},label={Text("Total paid (₹)")},modifier=Modifier.fillMaxWidth()) }
-                item { Row { Checkbox(full,{full=it}); Text("Full tank",Modifier.padding(top=12.dp),color=Color.White) } }
+                item { Row { Checkbox(full,{full=it}); Text("Full tank",Modifier.padding(top=12.dp),color=Color(0xFFEEE6D8)) } }
                 item { Button(onClick={
                     val a=odo.toDoubleOrNull(); val b=litres.toDoubleOrNull(); val c=fuelCost.toDoubleOrNull()
                     if(a!=null && b!=null && c!=null && a>=0 && b>0 && c>=0) { LocalData.addFuel(context,FuelLog(a,b,c,full,System.currentTimeMillis())); odo="";litres="";fuelCost="";refresh++ }
                 },modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.LocalGasStation,null); Spacer(Modifier.width(8.dp)); Text("Save fuel entry") } }
-                items(fuels.asReversed().take(20)) { f -> Text("Odo ${f.odometer} km · ${f.litres} L · ₹${f.cost} ${if(f.full)"· Full tank" else ""}",color=Color.LightGray) }
+                items(fuels.asReversed().take(20)) { f -> Text("Odo ${f.odometer} km · ${f.litres} L · ₹${f.cost} ${if(f.full)"· Full tank" else ""}",color=Color(0xFFABB2B5)) }
                 item {
                     val complete=fuels.filter { it.full }
                     if(complete.size>=2) {
                         val first=complete[complete.size-2]; val last=complete.last()
                         val km=last.odometer-first.odometer; val l=fuels.filter { it.time>first.time && it.time<=last.time }.sumOf { it.litres }
-                        Text(if(km>0 && l>0) "Last full-to-full mileage: ${String.format(Locale.US,"%.2f",km/l)} km/L" else "Add increasing odometer readings for mileage.",color=Color(0xFF56C7B7))
+                        Text(if(km>0 && l>0) "Last full-to-full mileage: ${String.format(Locale.US,"%.2f",km/l)} km/L" else "Add increasing odometer readings for mileage.",color=Color(0xFFE2B987))
                     }
                 }
             }
             if(tab=="Expenses") {
-                item { Text("Add an expense",color=Color.White,style=MaterialTheme.typography.titleLarge) }
+                item { Text("Add an expense",color=Color(0xFFEEE6D8),style=MaterialTheme.typography.titleLarge) }
                 item {
                     Button(onClick=launchVoiceEntry,modifier=Modifier.fillMaxWidth()) { Text("🎙 Speak an expense") }
                 }
-                item { Text(if (autoStartVoice) "Android Auto is connected. Voice entry starts when EONIS opens. Review and confirm before saving." else "Speak an expense, review the amount and category, then confirm. Use only when safely stopped.",color=Color(0xFF56C7B7),style=MaterialTheme.typography.bodySmall) }
+                item { Text(if (autoStartVoice) "Android Auto is connected. Voice entry starts when EONIS opens. Review and confirm before saving." else "Speak an expense, review the amount and category, then confirm. Use only when safely stopped.",color=Color(0xFFE2B987),style=MaterialTheme.typography.bodySmall) }
                 item { OutlinedTextField(spendTitle,{spendTitle=it},label={Text("What was it?")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(spendAmount,{spendAmount=it},label={Text("Amount (₹)")},modifier=Modifier.fillMaxWidth()) }
                 item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Food","Toll","Parking","Other").forEach { FilterChip(selected=spendKind==it,onClick={spendKind=it},label={Text(it)}) } } }
                 item { Button(onClick={ val n=spendAmount.toDoubleOrNull(); if(spendTitle.isNotBlank() && n!=null && n>=0) { LocalData.addSpend(context,SpendLog(spendTitle,n,spendKind,System.currentTimeMillis())); spendTitle="";spendAmount="";refresh++ } },modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("Save expense") } }
-                items(spends) { s -> Text("${s.category} · ${s.title} · ₹${s.amount}",color=Color.LightGray) }
+                items(spends) { s -> Text("${s.category} · ${s.title} · ₹${s.amount}",color=Color(0xFFABB2B5)) }
             }
             if(tab=="Places") {
-                item { Text("Saved arrival places",color=Color.White,style=MaterialTheme.typography.titleLarge) }
-                item { Text("Add stations or food stops you want EONIS to watch for. Arrival alerts appear after a 90-second dwell near a saved place while trip tracking is on.",color=Color.LightGray) }
+                item { Text("Saved arrival places",color=Color(0xFFEEE6D8),style=MaterialTheme.typography.titleLarge) }
+                item { Text("Add stations or food stops you want EONIS to watch for. Arrival alerts appear after a 90-second dwell near a saved place while trip tracking is on.",color=Color(0xFFABB2B5)) }
                 item { OutlinedTextField(placeTitle,{placeTitle=it},label={Text("Place name")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(placeLat,{placeLat=it},label={Text("Latitude")},modifier=Modifier.fillMaxWidth()) }
                 item { OutlinedTextField(placeLon,{placeLon=it},label={Text("Longitude")},modifier=Modifier.fillMaxWidth()) }
                 item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Fuel","Food").forEach { FilterChip(selected=placeKind==it,onClick={placeKind=it},label={Text(it)}) } } }
                 item { Button(onClick={ val a=placeLat.toDoubleOrNull(); val b=placeLon.toDoubleOrNull(); if(placeTitle.isNotBlank() && a!=null && b!=null && a in -90.0..90.0 && b in -180.0..180.0) { LocalData.addPlace(context,SavedPlace(placeTitle,a,b,placeKind));placeTitle="";placeLat="";placeLon="";refresh++ } },modifier=Modifier.fillMaxWidth()) { Text("Save place") } }
-                items(places) { p -> Text("${p.kind} · ${p.title}  (${p.lat}, ${p.lon})",color=Color.LightGray) }
+                items(places) { p -> Text("${p.kind} · ${p.title}  (${p.lat}, ${p.lon})",color=Color(0xFFABB2B5)) }
             }
         }
         voiceError?.let { message ->
@@ -273,7 +273,7 @@ private fun parseVoiceExpense(raw:String): SpendLog? {
 }
 
 @Composable private fun MetricCard(label:String,value:String,modifier:Modifier=Modifier) {
-    Card(modifier,colors=CardDefaults.cardColors(containerColor=Color(0xFF171D27)),shape=RoundedCornerShape(18.dp)) {
-        Column(Modifier.padding(14.dp)) { Text(label,color=Color(0xFF56C7B7),style=MaterialTheme.typography.labelSmall); Text(value,color=Color.White,style=MaterialTheme.typography.titleLarge) }
+    Card(modifier,colors=CardDefaults.cardColors(containerColor=Color(0xFF202D38)),shape=RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp)) { Text(label,color=Color(0xFFE2B987),style=MaterialTheme.typography.labelSmall); Text(value,color=Color(0xFFEEE6D8),style=MaterialTheme.typography.titleLarge) }
     }
 }
