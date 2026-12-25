@@ -1,24 +1,24 @@
 # EONIS voice expense entry
 
-The Expenses screen includes a tap-to-dictate flow powered by the device's installed Android speech-recognition app.
+EONIS supports voice expense entry in the native Android app using the device's installed speech-recognition activity.
 
-## Example phrases
+## Using voice entry
 
-- "500 rupees fuel"
-- "120 toll"
-- "80 parking"
-- "250 food"
+- Open EONIS and choose **Expenses**, then tap **Speak an expense**.
+- Example phrases: "500 rupees for food", "120 toll", "80 parking", or "250 rupees fuel".
+- EONIS extracts the amount and maps common phrases to Food, Toll, Parking, Fuel, or Other.
+- Check the interpreted amount and category in the confirmation dialog. Tap **Save expense** to write it to the local expense ledger, or **Try again** to discard it.
 
-EONIS extracts a numeric amount and maps common words to Fuel, Toll, Parking, or Food. Unmatched phrases are filed as Other.
+## Android Auto behavior
 
-## Review before saving
+The phone app observes AndroidX `CarConnection`. When Android Auto projection is active, opening EONIS on the phone automatically launches the speech-recognition activity. Google Maps remains the app shown on the car display; EONIS does not attempt to replace Maps or draw an unsupported floating panel.
 
-Speech recognition never writes an expense automatically. EONIS shows the amount, category, and interpreted title in a confirmation dialog. The user must tap **Save expense**; **Try again** discards the draft.
+This is an app-launch convenience, not a background hotword listener. EONIS does not continuously listen for "Hey Google" or keep the microphone active. Google Assistant may be able to open the installed EONIS app by name, but reliable in-app Assistant App Actions (for example, a custom "add expense" command handled directly by Assistant) require separate App Actions integration and distribution eligibility. Sideloaded APK installation does not guarantee those App Actions.
 
-The speech recognizer is launched only after the user taps the microphone button. EONIS does not keep a background microphone listener or store the recognized transcript separately.
+## Privacy and safety
 
-## Scope and safety
+Speech recognition starts only after EONIS is opened while Android Auto projection is active, or after the user taps the microphone button. The recognized phrase is parsed in memory and is not stored as a separate transcript. No expense is saved until the user confirms it.
 
-This first implementation is in the phone app. Use it while parked; do not operate the phone while driving. Android Auto remains a separate, category-limited POI experience. The car-library microphone API can capture audio, but it does not itself provide speech-to-text; an appropriate speech-processing implementation and policy review are required before adding expense commands to the car screen.
+Do not handle the phone while a vehicle is moving. Use the feature only when safely stopped or as a passenger where permitted.
 
-Voice fuel entries record the spend amount in the expense ledger. They do not replace the detailed fuel-stop form (odometer and litres), which is needed for mileage calculations.
+Voice fuel entries record spend in the expense ledger. They do not replace the detailed fuel-stop form (odometer and litres) required for mileage calculations.
