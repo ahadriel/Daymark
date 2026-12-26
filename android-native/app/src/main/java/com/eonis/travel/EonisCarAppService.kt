@@ -32,7 +32,7 @@ class EonisCarAppService : CarAppService() {
 
 private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template {
-        val places = LocalData.places(carContext).filter { it.kind == "Fuel" }
+        val places = LocalData.places(carContext)
         val builder = ItemList.Builder()
         val trackingLabel = if (LocalData.tracking(carContext)) "tracking active" else "tracking paused"
         builder.addItem(
@@ -45,7 +45,7 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
             builder.addItem(
                 Row.Builder()
                     .setTitle(CarText.create(place.title))
-                    .addText(CarText.create("Saved fuel stop"))
+                    .addText(CarText.create(place.kind + " · saved place"))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(FuelPlaceDetailScreen(carContext, place)) }
                     .build()
@@ -54,8 +54,8 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
         if (places.isEmpty()) {
             builder.addItem(
                 Row.Builder()
-                    .setTitle(CarText.create("No saved fuel stops"))
-                    .addText(CarText.create("Add saved fuel stops in EONIS on your phone while parked. EONIS does not start or change navigation routes."))
+                    .setTitle(CarText.create("No saved places yet"))
+                    .addText(CarText.create("Add fuel, food, parking or rest stops in EONIS on your phone while parked. EONIS never starts or changes navigation routes."))
                     .build()
             )
         }
@@ -78,8 +78,8 @@ private class FuelPlaceDetailScreen(carContext: CarContext, private val place: S
             )
             .addItem(
                 Row.Builder()
-                    .setTitle(CarText.create("Fuel-stop reminder"))
-                    .addText(CarText.create("When parked, open EONIS on your phone to log fuel or an expense."))
+                    .setTitle(CarText.create("Stop reminder"))
+                    .addText(CarText.create("When parked, open EONIS on your phone to record a visit, fuel fill-up or expense. EONIS does not modify your navigation."))
                     .build()
             )
             .build()
