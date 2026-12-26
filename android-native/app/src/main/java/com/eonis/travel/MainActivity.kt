@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -40,13 +41,14 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 data class FuelLog(val odometer:Double,val litres:Double,val cost:Double,val full:Boolean,val time:Long)
 data class SpendLog(val title:String,val amount:Double,val category:String,val time:Long)
 data class SavedPlace(val title:String,val lat:Double,val lon:Double,val kind:String)
-data class TaskItem(val id:String,val title:String,val done:Boolean,val priority:String,val due:String,val category:String,val time:Long)
+data class TaskItem(val id:String,val title:String,val done:Boolean,val priority:String,val due:String,val category:String,val time:Long,val updatedAt:Long=time)
 data class CalendarItem(val id:String,val title:String,val place:String,val time:Long)
-data class NoteItem(val id:String,val title:String,val body:String,val time:Long)
+data class NoteItem(val id:String,val title:String,val body:String,val time:Long,val updatedAt:Long=time)
 data class LedgerEvent(val id:String,val name:String,val kind:String,val opening:Double,val date:Long)
 data class LedgerEntry(val id:String,val eventId:String,val title:String,val amount:Double,val kind:String,val category:String,val payment:String,val time:Long)
 
@@ -55,16 +57,16 @@ object LocalData {
     private fun p(c:Context)=c.getSharedPreferences(PREF,Context.MODE_PRIVATE)
     fun fuels(c:Context)=runCatching{val a=JSONArray(p(c).getString("fuels","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);FuelLog(o.getDouble("odo"),o.getDouble("litres"),o.getDouble("cost"),o.getBoolean("full"),o.getLong("time"))}}.getOrDefault(emptyList())
     fun addFuel(c:Context,x:FuelLog){val a=JSONArray();(fuels(c)+x).takeLast(100).forEach{a.put(JSONObject().put("odo",it.odometer).put("litres",it.litres).put("cost",it.cost).put("full",it.full).put("time",it.time))};p(c).edit().putString("fuels",a.toString()).apply()}
-    fun spends(c:Context)=runCatching{val a=JSONArray(p(c).getString("spends","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);SpendLog(o.getString("title"),o.getDouble("amount"),o.getString("category"),o.getLong("time"))}}.getOrDefault(emptyList())
+    fun spends(c:Context)=runCatching{val a=JSONArray(p(c).getString("spends","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);SpendLog(o.getString("title"),o.getDouble("amount"),o.getString("category"),o.getLong("time"),o.optLong("updatedAt",o.getLong("time")))}}.getOrDefault(emptyList())
     fun addSpend(c:Context,x:SpendLog){val a=JSONArray();(spends(c)+x).takeLast(300).forEach{a.put(JSONObject().put("title",it.title).put("amount",it.amount).put("category",it.category).put("time",it.time))};p(c).edit().putString("spends",a.toString()).apply()}
     fun places(c:Context)=runCatching{val a=JSONArray(p(c).getString("places","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);SavedPlace(o.getString("title"),o.getDouble("lat"),o.getDouble("lon"),o.getString("kind"))}}.getOrDefault(emptyList())
     fun addPlace(c:Context,x:SavedPlace){val a=JSONArray();(places(c)+x).takeLast(40).forEach{a.put(JSONObject().put("title",it.title).put("lat",it.lat).put("lon",it.lon).put("kind",it.kind))};p(c).edit().putString("places",a.toString()).apply()}
     fun tasks(c:Context)=runCatching{val a=JSONArray(p(c).getString("tasks","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);TaskItem(o.getString("id"),o.getString("title"),o.getBoolean("done"),o.getString("priority"),o.getString("due"),o.getString("category"),o.getLong("time"))}}.getOrDefault(emptyList())
-    fun saveTasks(c:Context,x:List<TaskItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title).put("done",it.done).put("priority",it.priority).put("due",it.due).put("category",it.category).put("time",it.time))};p(c).edit().putString("tasks",a.toString()).apply()}
+    fun saveTasks(c:Context,x:List<TaskItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title).put("done",it.done).put("priority",it.priority).put("due",it.due) .put("category",it.category).put("time",it.time).put("updatedAt",it.updatedAt))};p(c).edit().putString("tasks",a.toString()).apply()}
     fun events(c:Context)=runCatching{val a=JSONArray(p(c).getString("events","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CalendarItem(o.getString("id"),o.getString("title"),o.getString("place"),o.getLong("time"))}}.getOrDefault(emptyList())
     fun saveEvents(c:Context,x:List<CalendarItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title).put("place",it.place).put("time",it.time))};p(c).edit().putString("events",a.toString()).apply()}
-    fun notes(c:Context)=runCatching{val a=JSONArray(p(c).getString("notes","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);NoteItem(o.getString("id"),o.getString("title"),o.getString("body"),o.getLong("time"))}}.getOrDefault(emptyList())
-    fun saveNotes(c:Context,x:List<NoteItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title).put("body",it.body).put("time",it.time))};p(c).edit().putString("notes",a.toString()).apply()}
+    fun notes(c:Context)=runCatching{val a=JSONArray(p(c).getString("notes","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);NoteItem(o.getString("id"),o.getString("title"),o.getString("body"),o.getLong("time"),o.optLong("updatedAt",o.getLong("time")))}}.getOrDefault(emptyList())
+    fun saveNotes(c:Context,x:List<NoteItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title) .put("body",it.body).put("time",it.time).put("updatedAt",it.updatedAt))};p(c).edit().putString("notes",a.toString()).apply()}
     fun ledgerEvents(c:Context)=runCatching{val a=JSONArray(p(c).getString("ledger_events","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);LedgerEvent(o.getString("id"),o.getString("name"),o.getString("kind"),o.getDouble("opening"),o.getLong("date"))}}.getOrDefault(emptyList())
     fun saveLedgerEvents(c:Context,x:List<LedgerEvent>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("name",it.name).put("kind",it.kind).put("opening",it.opening).put("date",it.date))};p(c).edit().putString("ledger_events",a.toString()).apply()}
     fun ledgerEntries(c:Context)=runCatching{val a=JSONArray(p(c).getString("ledger_entries","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);LedgerEntry(o.getString("id"),o.getString("eventId"),o.getString("title"),o.getDouble("amount"),o.getString("kind"),o.getString("category"),o.getString("payment"),o.getLong("time"))}}.getOrDefault(emptyList())
@@ -150,7 +152,7 @@ class MainActivity:ComponentActivity(){
      item{TripPanel(LocalData.tripKm(context),LocalData.tracking(context),startTrip,stopTrip)}
      item{SectionTitle("Today's focus","A little progress goes a long way.")}
      if(open.isEmpty())item{EmptyPanel("Nothing pressing right now","Add a task when something needs your attention.")}
-     items(open.take(4)){t->TaskCard(t,{LocalData.saveTasks(context,tasks.map{v->if(v.id==t.id)v.copy(done=!v.done)else v});refresh++},{LocalData.saveTasks(context,tasks.filterNot{v->v.id==t.id});refresh++})}
+     items(open.take(4)){t->TaskCard(t,{LocalData.saveTasks(context,tasks.map{v->if(v.id==t.id)v.copy(done=!v.done,updatedAt=System.currentTimeMillis())else v});refresh++},{LocalData.saveTasks(context,tasks.filterNot{v->v.id==t.id});refresh++})}
      item{SectionTitle("Recent activity","Your latest entries, in one place.")}
      items((spends.take(3).map{it.category+" · "+it.title to cash(it.amount)}+fuels.take(2).map{"Fuel stop" to cash(it.cost)}).take(5)){PairRow(it.first,it.second,Icons.Filled.ReceiptLong)}
     }
@@ -269,7 +271,7 @@ class MainActivity:ComponentActivity(){
 @Composable private fun InfoPanel(icon:ImageVector,title:String,value:String,description:String){Panel{Row(verticalAlignment=Alignment.CenterVertically){Icon(icon,null,tint=Copper);Column(Modifier.weight(1f).padding(start=10.dp)){Text(title,fontSize=12.sp,color=Muted);Text(value,fontSize=17.sp,fontWeight=FontWeight.SemiBold)}};Text(description,fontSize=11.sp,color=Muted)}}
 @Composable private fun TimelineItem(time:Long,title:String,detail:String){Row(verticalAlignment=Alignment.Top){Column(horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.size(10.dp).clip(CircleShape).background(Copper));Box(Modifier.width(1.dp).height(54.dp).background(MaterialTheme.colorScheme.outline))};Column(Modifier.padding(start=12.dp,bottom=12.dp)){Text(date(time,"EEE, d MMM · h:mm a"),fontSize=10.sp,color=Copper);Text(title,fontWeight=FontWeight.SemiBold,fontSize=13.sp);Text(detail,fontSize=12.sp,color=Muted)}}}
 @Composable private fun PlannerPanel(title:String,description:String,blocks:List<String>){Panel{Text(title,fontSize=18.sp,fontWeight=FontWeight.SemiBold);Text(description,fontSize=12.sp,color=Muted);blocks.forEachIndexed{i,b->Row(verticalAlignment=Alignment.CenterVertically){Text((i+1).toString().padStart(2,'0'),fontSize=10.sp,color=Copper,fontWeight=FontWeight.Bold);Text(b,Modifier.padding(start=10.dp),fontSize=12.sp)}}}}
-@Composable private fun NoteEditor(n:NoteItem,save:(NoteItem)->Unit,delete:()->Unit){var title by remember(n.id){mutableStateOf(n.title)};var body by remember(n.id){mutableStateOf(n.body)};Panel{Row(verticalAlignment=Alignment.CenterVertically){TextField(title,{title=it;save(n.copy(title=it))},modifier=Modifier.weight(1f),singleLine=true,placeholder={Text("Note title")},colors=TextFieldDefaults.colors(focusedContainerColor=Color.Transparent,unfocusedContainerColor=Color.Transparent));IconButton(onClick=delete){Icon(Icons.Filled.DeleteOutline,null)}};OutlinedTextField(body,{body=it;save(n.copy(body=it))},modifier=Modifier.fillMaxWidth(),minLines=2,placeholder={Text("Start writing…")});Text(date(n.time),fontSize=9.sp,color=Muted)}}
+@Composable private fun NoteEditor(n:NoteItem,save:(NoteItem)->Unit,delete:()->Unit){var title by remember(n.id){mutableStateOf(n.title)};var body by remember(n.id){mutableStateOf(n.body)};Panel{Row(verticalAlignment=Alignment.CenterVertically){TextField(title,{title=it;save(n.copy(title=it,updatedAt=System.currentTimeMillis()))},modifier=Modifier.weight(1f),singleLine=true,placeholder={Text("Note title")},colors=TextFieldDefaults.colors(focusedContainerColor=Color.Transparent,unfocusedContainerColor=Color.Transparent));IconButton(onClick=delete){Icon(Icons.Filled.DeleteOutline,null)}};OutlinedTextField(body,{body=it;save(n.copy(body=it,updatedAt=System.currentTimeMillis()))},modifier=Modifier.fillMaxWidth(),minLines=2,placeholder={Text("Start writing…")});Text(date(n.time),fontSize=9.sp,color=Muted)}}
 @Composable private fun LedgerCard(e:LedgerEvent,selected:Boolean,onClick:()->Unit){Card(onClick=onClick,shape=RoundedCornerShape(15.dp),colors=CardDefaults.cardColors(containerColor=if(selected)CopperSoft else MaterialTheme.colorScheme.surface)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.kind.uppercase(),fontSize=9.sp,letterSpacing=1.2.sp,color=Copper);Text(e.name,fontWeight=FontWeight.SemiBold);Text(date(e.date),fontSize=10.sp,color=Muted)};Icon(Icons.Filled.ChevronRight,null)}}}
 @Composable private fun BalancePanel(name:String,balance:Double,opening:Double,income:Double,expense:Double){Panel{Text(name.uppercase(),fontSize=9.sp,letterSpacing=1.3.sp,color=Copper);Text("Current balance",fontSize=11.sp,color=Muted);Text(cash(balance),fontSize=31.sp,fontWeight=FontWeight.SemiBold);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Column(Modifier.weight(1f)){Text("OPENING",fontSize=9.sp,color=Muted);Text(cash(opening),fontSize=11.sp,fontWeight=FontWeight.SemiBold)};Column(Modifier.weight(1f)){Text("INCOME",fontSize=9.sp,color=Olive);Text(cash(income),fontSize=11.sp,fontWeight=FontWeight.SemiBold)};Column(Modifier.weight(1f)){Text("EXPENSES",fontSize=9.sp,color=Copper);Text(cash(expense),fontSize=11.sp,fontWeight=FontWeight.SemiBold)}}}}
 @Composable private fun SettingPanel(title:String,description:String,value:Boolean,onChange:(Boolean)->Unit){Panel{Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(title,fontWeight=FontWeight.SemiBold);Text(description,fontSize=11.sp,color=Muted)};Switch(value,onChange)}}}
