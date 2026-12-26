@@ -57,11 +57,11 @@ object LocalData {
     private fun p(c:Context)=c.getSharedPreferences(PREF,Context.MODE_PRIVATE)
     fun fuels(c:Context)=runCatching{val a=JSONArray(p(c).getString("fuels","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);FuelLog(o.getDouble("odo"),o.getDouble("litres"),o.getDouble("cost"),o.getBoolean("full"),o.getLong("time"))}}.getOrDefault(emptyList())
     fun addFuel(c:Context,x:FuelLog){val a=JSONArray();(fuels(c)+x).takeLast(100).forEach{a.put(JSONObject().put("odo",it.odometer).put("litres",it.litres).put("cost",it.cost).put("full",it.full).put("time",it.time))};p(c).edit().putString("fuels",a.toString()).apply()}
-    fun spends(c:Context)=runCatching{val a=JSONArray(p(c).getString("spends","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);SpendLog(o.getString("title"),o.getDouble("amount"),o.getString("category"),o.getLong("time"),o.optLong("updatedAt",o.getLong("time")))}}.getOrDefault(emptyList())
+    fun spends(c:Context)=runCatching{val a=JSONArray(p(c).getString("spends","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);SpendLog(o.getString("title"),o.getDouble("amount"),o.getString("category"),o.getLong("time"))}}.getOrDefault(emptyList())
     fun addSpend(c:Context,x:SpendLog){val a=JSONArray();(spends(c)+x).takeLast(300).forEach{a.put(JSONObject().put("title",it.title).put("amount",it.amount).put("category",it.category).put("time",it.time))};p(c).edit().putString("spends",a.toString()).apply()}
     fun places(c:Context)=runCatching{val a=JSONArray(p(c).getString("places","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);SavedPlace(o.getString("title"),o.getDouble("lat"),o.getDouble("lon"),o.getString("kind"))}}.getOrDefault(emptyList())
     fun addPlace(c:Context,x:SavedPlace){val a=JSONArray();(places(c)+x).takeLast(40).forEach{a.put(JSONObject().put("title",it.title).put("lat",it.lat).put("lon",it.lon).put("kind",it.kind))};p(c).edit().putString("places",a.toString()).apply()}
-    fun tasks(c:Context)=runCatching{val a=JSONArray(p(c).getString("tasks","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);TaskItem(o.getString("id"),o.getString("title"),o.getBoolean("done"),o.getString("priority"),o.getString("due"),o.getString("category"),o.getLong("time"))}}.getOrDefault(emptyList())
+    fun tasks(c:Context)=runCatching{val a=JSONArray(p(c).getString("tasks","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);TaskItem(o.getString("id"),o.getString("title"),o.getBoolean("done"),o.getString("priority"),o.getString("due"),o.getString("category"),o.getLong("time"),o.optLong("updatedAt",o.getLong("time")))}}.getOrDefault(emptyList())
     fun saveTasks(c:Context,x:List<TaskItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title).put("done",it.done).put("priority",it.priority).put("due",it.due) .put("category",it.category).put("time",it.time).put("updatedAt",it.updatedAt))};p(c).edit().putString("tasks",a.toString()).apply()}
     fun events(c:Context)=runCatching{val a=JSONArray(p(c).getString("events","[]"));(0 until a.length()).map{val o=a.getJSONObject(it);CalendarItem(o.getString("id"),o.getString("title"),o.getString("place"),o.getLong("time"))}}.getOrDefault(emptyList())
     fun saveEvents(c:Context,x:List<CalendarItem>){val a=JSONArray();x.forEach{a.put(JSONObject().put("id",it.id).put("title",it.title).put("place",it.place).put("time",it.time))};p(c).edit().putString("events",a.toString()).apply()}
@@ -115,7 +115,7 @@ class MainActivity:ComponentActivity(){
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun EonisHome(context:Context,autoVoice:Boolean,startTrip:()->Unit,stopTrip:()->Unit,dark:Boolean,setDark:(Boolean)->Unit){
- var page by remember{mutableStateOf("Today")};var drawerOpen by remember{mutableStateOf(false)};val drawerState=rememberDrawerState(DrawerValue.Closed)
+ var page by remember{mutableStateOf(if((context as? Activity)?.intent?.getBooleanExtra("eonis_open_travel",false)==true) "Travel" else "Today")};var drawerOpen by remember{mutableStateOf(false)};val drawerState=rememberDrawerState(DrawerValue.Closed)
  LaunchedEffect(drawerOpen){if(drawerOpen)drawerState.open()else drawerState.close()}
  var refresh by remember{mutableIntStateOf(0)};var search by remember{mutableStateOf("")};var filter by remember{mutableStateOf("All")}
  var taskTitle by remember{mutableStateOf("")};var showTask by remember{mutableStateOf(false)}
