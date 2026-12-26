@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,7 +98,7 @@ private val navItems=listOf(
  NavItem("Today",Icons.Filled.Home),NavItem("Tasks",Icons.Filled.CheckCircle),
  NavItem("Calendar",Icons.Filled.CalendarMonth),NavItem("Timeline",Icons.Filled.Timeline),
  NavItem("Planner",Icons.Filled.AutoAwesome),NavItem("Notes",Icons.Filled.StickyNote2),
- NavItem("Insights",Icons.Filled.Insights),NavItem("Accounting",Icons.Filled.AccountBalanceWallet),
+ NavItem("Insights",Icons.Filled.Insights),NavItem("Accounting",Icons.Filled.AccountBalanceWallet),NavItem("Expenses",Icons.Filled.ReceiptLong),NavItem("Account & Sync",Icons.Filled.Cloud),
  NavItem("Travel",Icons.Filled.DirectionsCar),NavItem("Browser",Icons.Filled.Language),NavItem("Feature Lab",Icons.Filled.Tune),NavItem("Settings",Icons.Filled.Settings)
 )
 private fun key()=java.util.UUID.randomUUID().toString()
@@ -140,9 +141,9 @@ class MainActivity:ComponentActivity(){
  val selectedEntries=entries.filter{selected!=null&&it.eventId==selected.id}.sortedBy{it.time};val balance=(selected?.opening?:0.0)+selectedEntries.sumOf{if(it.kind=="income")it.amount else -it.amount}
  ModalNavigationDrawer(drawerState=drawerState,drawerContent={
   ModalDrawerSheet(drawerContainerColor=MaterialTheme.colorScheme.surface){
-   Column(Modifier.fillMaxWidth().padding(horizontal=22.dp,vertical=24.dp)){Text("E O N I S",fontSize=20.sp,letterSpacing=4.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface);Text("YOUR TIME. YOUR UNIVERSE.",fontSize=8.sp,letterSpacing=1.6.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(top=6.dp));Spacer(Modifier.height(25.dp));Text("WORKSPACE",fontSize=9.sp,letterSpacing=2.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)}
+   Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=24.dp)){Text("E O N I S",fontSize=20.sp,letterSpacing=4.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface);Text("YOUR TIME. YOUR UNIVERSE.",fontSize=8.sp,letterSpacing=1.6.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(top=6.dp));Spacer(Modifier.height(25.dp));Text("WORKSPACE",fontSize=9.sp,letterSpacing=2.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,fontWeight=FontWeight.Bold)}
    navItems.forEach{n->NavigationDrawerItem(label={Text(n.title,fontSize=14.sp,fontWeight=if(page==n.title)FontWeight.SemiBold else FontWeight.Normal)},icon={Icon(n.icon,null)},selected=page==n.title,onClick={page=n.title;drawerOpen=false},modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp).heightIn(min=52.dp),colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=MaterialTheme.colorScheme.secondaryContainer,selectedIconColor=MaterialTheme.colorScheme.primary,selectedTextColor=MaterialTheme.colorScheme.onSecondaryContainer,unselectedTextColor=MaterialTheme.colorScheme.onSurfaceVariant))}
-   Spacer(Modifier.weight(1f));Text("COPPER HORIZON  ·  NATIVE",fontSize=9.sp,letterSpacing=1.2.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(22.dp))
+   Spacer(Modifier.height(18.dp));Text("COPPER HORIZON  ·  NATIVE",fontSize=9.sp,letterSpacing=1.2.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(22.dp))
   }
  }){
  Scaffold(containerColor=MaterialTheme.colorScheme.background,topBar={TopAppBar(title={Column{Text("EONIS",fontSize=17.sp,letterSpacing=3.sp,fontWeight=FontWeight.Bold);Text(page.uppercase(),fontSize=9.sp,letterSpacing=1.6.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)}},navigationIcon={IconButton(onClick={drawerOpen=true}){Icon(Icons.Filled.Menu,"Navigation")}},actions={Text(date(System.currentTimeMillis(),"EEE, d MMM"),fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(end=15.dp))},colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface))}){pad->
@@ -216,6 +217,30 @@ class MainActivity:ComponentActivity(){
        items(selectedEntries.reversed()){x->InfoPanel(if(x.kind=="income")Icons.Filled.TrendingUp else Icons.Filled.ReceiptLong,x.title,x.category+" · "+date(x.time),(if(x.kind=="income") "+" else "−")+cash(x.amount)+" · "+x.payment)}
       }
      }
+    }
+    "Expenses"->{
+     val monthKey=SimpleDateFormat("yyyy-MM",Locale.US).format(Date())
+     val monthSpends=spends.filter{SimpleDateFormat("yyyy-MM",Locale.US).format(Date(it.time))==monthKey}
+     val monthTotal=monthSpends.sumOf{it.amount}
+     item{Intro("Expenses","A simple place to record and review every rupee.","${spends.size} saved entries")}
+     item{Panel{
+      Text("TOTAL SPENDING",fontSize=9.sp,letterSpacing=1.5.sp,color=Copper,fontWeight=FontWeight.Bold)
+      Text(cash(totalSpend),fontSize=34.sp,fontWeight=FontWeight.SemiBold)
+      Text("All recorded expenses",fontSize=11.sp,color=Muted)
+      Divider(color=MaterialTheme.colorScheme.outlineVariant)
+      Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+       Column(Modifier.weight(1f)){Text("THIS MONTH",fontSize=9.sp,color=Muted);Text(cash(monthTotal),fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
+       Column(Modifier.weight(1f)){Text("THIS MONTH'S ENTRIES",fontSize=9.sp,color=Muted);Text(monthSpends.size.toString(),fontSize=17.sp,fontWeight=FontWeight.SemiBold)}
+      }
+     }}
+     item{Button(onClick={showSpend=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Add,null);Spacer(Modifier.width(8.dp));Text("Add an expense")}}
+     item{SectionTitle("RECENT EXPENSES","Newest entries first.")}
+     if(spends.isEmpty())item{EmptyPanel("No expenses recorded yet","Tap Add an expense to enter your first purchase.")}
+     items(spends){s->InfoPanel(Icons.Filled.ReceiptLong,s.title,cash(s.amount),s.category+" · "+date(s.time,"EEE, d MMM · h:mm a"))}
+    }
+    "Account & Sync"->{
+     item{Intro("Account & Sync","Sign in once, then sync your EONIS workspace.","Supabase cloud account")}
+     item{CloudAccountPanel(context){refresh++}}
     }
     "Travel"->{
      item{Intro("Travel","Fuel, food, stays and every stop.","Your vehicle companion")}
