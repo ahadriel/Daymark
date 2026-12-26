@@ -1,6 +1,7 @@
 package com.eonis.travel
 
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
@@ -14,7 +15,15 @@ import androidx.car.app.model.Template
 import androidx.car.app.validation.HostValidator
 
 class EonisCarAppService : CarAppService() {
-    override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+    override fun createHostValidator(): HostValidator {
+        return if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+        } else {
+            HostValidator.Builder(this)
+                .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample)
+                .build()
+        }
+    }
 
     override fun onCreateSession(): Session = object : Session() {
         override fun onCreateScreen(intent: Intent): Screen = FuelPlacesScreen(carContext)
@@ -46,7 +55,7 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
             builder.addItem(
                 Row.Builder()
                     .setTitle(CarText.create("No saved fuel stops"))
-                    .addText(CarText.create("Add saved fuel stops in EONIS on your phone while parked."))
+                    .addText(CarText.create("Add saved fuel stops in EONIS on your phone while parked. EONIS does not start or change navigation routes."))
                     .build()
             )
         }
