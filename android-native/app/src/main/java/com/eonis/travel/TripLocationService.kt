@@ -61,10 +61,10 @@ class TripLocationService : Service() {
     private fun checkFuelStops(loc: Location) {
         val now = System.currentTimeMillis()
         val stopped = loc.hasSpeed() && loc.speed <= 2.0f
-        LocalData.places(this).filter { it.kind == "Fuel" }.forEach { place ->
+        LocalData.places(this).forEach { place ->
             val target = Location("saved").apply { latitude = place.lat; longitude = place.lon }
             val distance = loc.distanceTo(target)
-            val key = place.title + ":" + place.lat + ":" + place.lon
+            val key = place.title + ":" + place.lat + ":" + place.lon + ":" + place.kind
             if (stopped && distance <= 120f) {
                 val since = dwell.getOrPut(key) { now }
                 val last = alerted[key] ?: 0L
@@ -72,10 +72,17 @@ class TripLocationService : Service() {
                     val open = PendingIntent.getActivity(this, key.hashCode(), Intent(this, MainActivity::class.java).apply {
                         putExtra("eonis_open_travel", true)
                     }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    val action = when (place.kind.lowercase()) {
+                        "fuel" -> "log a fuel fill-up or expense"
+                        "parking" -> "log parking or an expense"
+                        "food" -> "log a food stop or expense"
+                        "rest" -> "record this rest stop"
+                        else -> "view this saved place or add an expense"
+                    }
                     val notification = NotificationCompat.Builder(this, "place_alerts")
                         .setSmallIcon(android.R.drawable.ic_dialog_map)
-                        .setContentTitle("Stopped at a saved fuel stop?")
-                        .setContentText("You are parked near " + place.title + ". Open EONIS to log fuel or an expense.")
+                        .setContentTitle("Stopped near " + place.title + "?")
+                        .setContentText("You have been stationary near this saved " + place.kind.lowercase() + " place. Open EONIS to " + action + ".")
                         .setContentIntent(open).setAutoCancel(true).build()
                     (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(key.hashCode(), notification)
                     alerted[key] = now
