@@ -2,7 +2,7 @@ name: Build EONIS Native Android
 on:
   workflow_dispatch:
   push:
-    branches: [feature/android-auto-travel-companion, feature/eonis-auto-voice-expenses]
+    branches: [feature/android-auto-travel-companion, feature/eonis-auto-voice-expenses, feature/eonis-native-kotlin-compose]
     paths:
       - "android-native/**"
       - ".github/workflows/build-native-android.yml"
@@ -17,6 +17,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Keep the Android debug signing key across clean GitHub-hosted runners.
+      # Do not change this cache key unless intentionally rotating the app signature.
+      - name: Restore persistent Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: eonis-android-debug-keystore-v1
       - name: Install Android SDK packages
         shell: bash
         run: |
