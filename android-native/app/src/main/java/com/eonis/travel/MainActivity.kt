@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -96,7 +97,7 @@ private val navItems=listOf(
  NavItem("Calendar",Icons.Filled.CalendarMonth),NavItem("Timeline",Icons.Filled.Timeline),
  NavItem("Planner",Icons.Filled.AutoAwesome),NavItem("Notes",Icons.Filled.StickyNote2),
  NavItem("Insights",Icons.Filled.Insights),NavItem("Accounting",Icons.Filled.AccountBalanceWallet),
- NavItem("Travel",Icons.Filled.DirectionsCar),NavItem("Browser",Icons.Filled.Language),NavItem("Settings",Icons.Filled.Settings)
+ NavItem("Travel",Icons.Filled.DirectionsCar),NavItem("Browser",Icons.Filled.Language),NavItem("Feature Lab",Icons.Filled.Tune),NavItem("Settings",Icons.Filled.Settings)
 )
 private fun key()=java.util.UUID.randomUUID().toString()
 private fun cash(v:Double)=NumberFormat.getCurrencyInstance(Locale("en","IN")).format(v)
@@ -126,6 +127,7 @@ class MainActivity:ComponentActivity(){
  var placeTitle by remember{mutableStateOf("")};var placeLat by remember{mutableStateOf("")};var placeLon by remember{mutableStateOf("")};var placeKind by remember{mutableStateOf("Fuel")};var showPlace by remember{mutableStateOf(false)}
  var ledgerName by remember{mutableStateOf("")};var ledgerKind by remember{mutableStateOf("Daily")};var ledgerOpening by remember{mutableStateOf("0")};var showLedger by remember{mutableStateOf(false)}
  var entryTitle by remember{mutableStateOf("")};var entryAmount by remember{mutableStateOf("")};var entryKind by remember{mutableStateOf("expense")};var entryCategory by remember{mutableStateOf("Food")};var entryPayment by remember{mutableStateOf("UPI")};var showEntry by remember{mutableStateOf(false)};var selectedLedger by remember{mutableStateOf("")}
+ var featureSearch by remember{mutableStateOf("")};var featureCategory by remember{mutableStateOf("All")};var selectedFeatureIds by remember{mutableStateOf(FeatureCatalogStore.selected(context))}
  var profileName by remember{mutableStateOf(LocalData.profile(context))};var browserQuery by remember{mutableStateOf("https://www.google.com")};var status by remember{mutableStateOf("")};var voiceDraft by remember{mutableStateOf<SpendLog?>(null)};var voiceStarted by remember{mutableStateOf(false)}
  val voiceLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){r->if(r.resultCode==Activity.RESULT_OK){val phrase=r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty();val amount=Regex("""(?:₹|rs\.?|rupees?\s*)?(\d+(?:\.\d{1,2})?)""",RegexOption.IGNORE_CASE).find(phrase)?.groupValues?.get(1)?.toDoubleOrNull();val lower=phrase.lowercase();val category=when{"petrol" in lower||"diesel" in lower||"fuel" in lower->"Fuel";"toll" in lower->"Toll";"parking" in lower->"Parking";"food" in lower||"lunch" in lower||"dinner" in lower||"coffee" in lower->"Food";else->"Other"};if(amount!=null)voiceDraft=SpendLog(category,amount,category,System.currentTimeMillis())else status="Could not detect an amount. Try saying 500 rupees for food."}}
  fun speak(){val i=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);putExtra(RecognizerIntent.EXTRA_LANGUAGE,Locale.getDefault().toLanguageTag());putExtra(RecognizerIntent.EXTRA_PROMPT,"Say: 500 rupees for food")};runCatching{voiceLauncher.launch(i)}.onFailure{status="Speech recognition is unavailable."}}
@@ -232,6 +234,34 @@ class MainActivity:ComponentActivity(){
      item{OutlinedTextField(browserQuery,{browserQuery=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Website or search")},leadingIcon={Icon(Icons.Filled.Language,null)})}
      item{Button(onClick={var u=browserQuery.trim();if(u.isNotBlank()){if(!u.startsWith("http"))u=if(u.contains(" "))"https://www.google.com/search?q="+Uri.encode(u) else "https://"+u;runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(u)))}.onFailure{status="Could not open this address."}}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.OpenInBrowser,null);Spacer(Modifier.width(8.dp));Text("Open in browser")}}
      item{EmptyPanel("A familiar web, one tap away","EONIS opens pages in Android's system browser. It never changes your navigation route.")}
+    }
+
+    "Feature Lab"->{
+     val visibleFeatures=FeatureCatalog.features.filter{f->
+      (featureCategory=="All"||f.category==featureCategory)&&
+      (featureSearch.isBlank()||f.title.contains(featureSearch,true)||f.category.contains(featureSearch,true))
+     }
+     item{Intro("Feature Lab","Choose the capabilities you want in your EONIS roadmap.","300 features · ${selectedFeatureIds.size} selected")}
+     item{Panel{
+      Text("YOUR FEATURE SET",fontSize=9.sp,letterSpacing=1.5.sp,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+      Text("${selectedFeatureIds.size} / 300 selected",fontSize=28.sp,fontWeight=FontWeight.SemiBold)
+      LinearProgressIndicator(progress={selectedFeatureIds.size/300f},modifier=Modifier.fillMaxWidth().height(6.dp),color=MaterialTheme.colorScheme.primary)
+      Text("Selections save on this device. Selecting a feature adds it to your requested build list; it does not mean that feature is already implemented.",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+       TextButton(onClick={selectedFeatureIds=FeatureCatalogStore.setAll(context,visibleFeatures.map{it.id},true)}){Text("Select shown")}
+       TextButton(onClick={selectedFeatureIds=FeatureCatalogStore.setAll(context,visibleFeatures.map{it.id},false)}){Text("Clear shown")}
+      }
+     }}
+     item{OutlinedTextField(featureSearch,{featureSearch=it},modifier=Modifier.fillMaxWidth(),singleLine=true,leadingIcon={Icon(Icons.Filled.Search,null)},placeholder={Text("Search 300 features")})}
+     item{Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+      FeatureCatalog.categories.forEach{category->FilterChip(selected=featureCategory==category,onClick={featureCategory=category},label={Text(category,fontSize=10.sp)})}
+     }}
+     items(visibleFeatures,key={it.id}){feature->
+      FeatureChoiceCard(feature,feature.id in selectedFeatureIds){enabled->
+       selectedFeatureIds=FeatureCatalogStore.setSelected(context,feature.id,enabled)
+      }
+     }
+     if(visibleFeatures.isEmpty())item{EmptyPanel("No matching features","Try another search or category.")}
     }
     "Settings"->{
      item{Intro("Settings","Your profile, preferences and data controls.","Make EONIS yours")}
@@ -341,4 +371,18 @@ private fun CloudAccountPanel(context: Context, onSynced: () -> Unit) {
         Text(message, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Your saved session is encrypted with Android Keystore. Cloud access uses your Supabase account and row-level security.", fontSize = 10.sp, color = Muted)
     }
+}
+
+@Composable private fun FeatureChoiceCard(feature:EonisFeature,selected:Boolean,onChange:(Boolean)->Unit){
+ Panel {
+  Row(verticalAlignment=Alignment.CenterVertically){
+   Checkbox(checked=selected,onCheckedChange=onChange)
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+    Text(feature.title,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+    Text(feature.category,fontSize=9.sp,letterSpacing=0.8.sp,color=MaterialTheme.colorScheme.primary)
+    Text(feature.description,fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+   }
+   Text(if(selected)"Selected" else "Proposed",fontSize=9.sp,color=if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+  }
+ }
 }
