@@ -25,6 +25,13 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template {
         val places = LocalData.places(carContext).filter { it.kind == "Fuel" }
         val builder = ItemList.Builder()
+        val trackingLabel = if (LocalData.tracking(carContext)) "tracking active" else "tracking paused"
+        builder.addItem(
+            Row.Builder()
+                .setTitle(CarText.create("Trip overview"))
+                .addText(CarText.create("%.1f km · %s".format(LocalData.tripKm(carContext), trackingLabel)))
+                .build()
+        )
         places.take(8).forEach { place ->
             builder.addItem(
                 Row.Builder()
@@ -39,12 +46,12 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
             builder.addItem(
                 Row.Builder()
                     .setTitle(CarText.create("No saved fuel stops"))
-                    .addText(CarText.create("Add fuel stops in EONIS on your phone while parked."))
+                    .addText(CarText.create("Add saved fuel stops in EONIS on your phone while parked."))
                     .build()
             )
         }
         return ListTemplate.Builder()
-            .setTitle("EONIS · Fuel stops")
+            .setTitle("EONIS · Travel companion")
             .setHeaderAction(Action.APP_ICON)
             .setSingleList(builder.build())
             .build()
