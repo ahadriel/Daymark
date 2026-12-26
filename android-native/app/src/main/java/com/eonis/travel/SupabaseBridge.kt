@@ -161,7 +161,104 @@ object SupabaseBridge {
         syncCalendar(context, userId)
         syncNotes(context, userId)
         syncAccounting(context, userId)
-        "Cloud sync complete: tasks, calendar, notes and accounting."
+        syncWorkspace(context, userId)
+        "Cloud sync complete: tasks, calendar, notes, accounting, travel logs, saved places and feature preferences."
+    }
+
+    private fun syncWorkspace(context: Context, userId: String) {
+        val remoteRows = JSONArray(authorized(context, "GET",
+            "/rest/v1/eonis_workspace?select=data&user_id=eq." + userId))
+        val remote = if (remoteRows.length() > 0) remoteRows.getJSONObject(0).optJSONObject("data") ?: JSONObject() else JSONObject()
+
+        val localFuel = JSONArray().apply {
+            LocalData.fuels(context).forEach { item ->
+                put(JSONObject().put("odometer", item.odometer).put("litres", item.litres)
+                    .put("cost", item.cost).put("full", item.full).put("time", item.time))
+            }
+        }
+        val localSpend = JSONArray().apply {
+            LocalData.spends(context).forEach { item ->
+                put(JSONObject().put("title", item.title).put("amount", item.amount)
+                    .put("category", item.category).put("time", item.time))
+            }
+        }
+        val localPlaces = JSONArray().apply {
+            LocalData.places(context).forEach { item ->
+                put(JSONObject().put("title", item.title).put("lat", item.lat)
+                    .put("lon", item.lon).put("kind", item.kind))
+            }
+        }
+        val localFeatures = JSONArray().apply {
+            FeatureCatalogStore.selected(context).sorted().forEach { put(it) }
+        }
+
+        fun merge(local: JSONArray, cloud: JSONArray, identity: (JSONObject) -> String): JSONArray {
+            val values = linkedMapOf<String, JSONObject>()
+            for (source in listOf(cloud, local)) {
+                for (index in 0 until source.length()) {
+                    val item = source.optJSONObject(index) ?: continue
+                    values[identity(item)] = item
+                }
+            }
+            return JSONArray(values.values.toList())
+        }
+
+        val fuels = merge(localFuel, remote.optJSONArray("fuels") ?: JSONArray()) { it.optLong("time").toString() }
+        val spends = merge(localSpend, remote.optJSONArray("spends") ?: JSONArray()) { it.optLong("time").toString() }
+        val places = merge(localPlaces, remote.optJSONArray("places") ?: JSONArray()) {
+            listOf(it.optString("title"), it.optDouble("lat"), it.optDouble("lon"), it.optString("kind")).joinToString("|")
+        }
+        val features = linkedSetOf<String>()
+        listOf(remote.optJSONArray("selectedFeatureIds") ?: JSONArray(), localFeatures).forEach { source ->
+            for (index in 0 until source.length()) source.optString(index).takeIf { it.isNotBlank() }?.let(features::add)
+        }
+
+        val localFuelTimes = LocalData.fuels(context).map { it.time }.toSet()
+        for (index in 0 until fuels.length()) {
+            val item = fuels.getJSONObject(index)
+            val time = item.optLong("time")
+            if (time !in localFuelTimes) LocalData.addFuel(context, FuelLog(
+                item.optDouble("odometer"), item.optDouble("litres"), item.optDouble("cost"),
+                item.optBoolean("full"), time
+            ))
+        }
+        val localSpendTimes = LocalData.spends(context).map { it.time }.toSet()
+        for (index in 0 until spends.length()) {
+            val item = spends.getJSONObject(index)
+            val time = item.optLong("time")
+            if (time !in localSpendTimes) LocalData.addSpend(context, SpendLog(
+                item.optString("title"), item.optDouble("amount"), item.optString("category"), time
+            ))
+        }
+        fun placeKey(title: String, lat: Double, lon: Double, kind: String) =
+            listOf(title, lat, lon, kind).joinToString("|")
+        val localPlaceKeys = LocalData.places(context).map { placeKey(it.title, it.lat, it.lon, it.kind) }.toSet()
+        for (index in 0 until places.length()) {
+            val item = places.getJSONObject(index)
+            val key = placeKey(item.optString("title"), item.optDouble("lat"), item.optDouble("lon"), item.optString("kind"))
+            if (key !in localPlaceKeys) LocalData.addPlace(context, SavedPlace(
+                item.optString("title"), item.optDouble("lat"), item.optDouble("lon"), item.optString("kind")
+            ))
+        }
+
+        val cloudTripKm = remote.optDouble("tripKm", 0.0)
+        LocalData.setTripKm(context, maxOf(LocalData.tripKm(context), cloudTripKm))
+        if (LocalData.profile(context).isBlank() && remote.optString("profileName").isNotBlank()) {
+            LocalData.setProfile(context, remote.optString("profileName"))
+        }
+        FeatureCatalogStore.setAll(context, features, true)
+
+        val mergedData = JSONObject()
+            .put("fuels", fuels)
+            .put("spends", spends)
+            .put("places", places)
+            .put("tripKm", maxOf(LocalData.tripKm(context), cloudTripKm))
+            .put("profileName", LocalData.profile(context))
+            .put("selectedFeatureIds", JSONArray(features.toList()))
+            .put("updatedAt", iso(System.currentTimeMillis()))
+        val payload = JSONArray().put(JSONObject().put("user_id", userId)
+            .put("data", mergedData).put("updated_at", iso(System.currentTimeMillis())))
+        upsert(context, "eonis_workspace", payload, "user_id")
     }
 
     private fun syncTasks(context: Context, userId: String) {
