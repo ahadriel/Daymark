@@ -1,7 +1,6 @@
 package com.eonis.travel
 
 import android.content.Intent
-import android.net.Uri
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
@@ -16,6 +15,7 @@ import androidx.car.app.validation.HostValidator
 
 class EonisCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+
     override fun onCreateSession(): Session = object : Session() {
         override fun onCreateScreen(intent: Intent): Screen = FuelPlacesScreen(carContext)
     }
@@ -23,19 +23,54 @@ class EonisCarAppService : CarAppService() {
 
 private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template {
-        val places=LocalData.places(carContext).filter { it.kind=="Fuel" }
-        val builder=ItemList.Builder()
+        val places = LocalData.places(carContext).filter { it.kind == "Fuel" }
+        val builder = ItemList.Builder()
         places.take(8).forEach { place ->
-            builder.addItem(Row.Builder()
-                .setTitle(CarText.create(place.title))
-                .addText(CarText.create("Saved fuel stop"))
-                .setBrowsable(false)
-                .setOnClickListener {
-                    val uri=Uri.parse("geo:${place.lat},${place.lon}?q=${place.lat},${place.lon}(${Uri.encode(place.title)})")
-                    carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE,uri))
-                }.build())
+            builder.addItem(
+                Row.Builder()
+                    .setTitle(CarText.create(place.title))
+                    .addText(CarText.create("Saved fuel stop"))
+                    .setBrowsable(true)
+                    .setOnClickListener { screenManager.push(FuelPlaceDetailScreen(carContext, place)) }
+                    .build()
+            )
         }
-        if(places.isEmpty()) builder.addItem(Row.Builder().setTitle(CarText.create("No saved fuel stops")).addText(CarText.create("Add fuel stations in EONIS on your phone while parked.")).build())
-        return ListTemplate.Builder().setTitle("EONIS · Fuel stops").setHeaderAction(Action.APP_ICON).setSingleList(builder.build()).build()
+        if (places.isEmpty()) {
+            builder.addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("No saved fuel stops"))
+                    .addText(CarText.create("Add fuel stops in EONIS on your phone while parked."))
+                    .build()
+            )
+        }
+        return ListTemplate.Builder()
+            .setTitle("EONIS · Fuel stops")
+            .setHeaderAction(Action.APP_ICON)
+            .setSingleList(builder.build())
+            .build()
+    }
+}
+
+private class FuelPlaceDetailScreen(carContext: CarContext, private val place: SavedPlace) : Screen(carContext) {
+    override fun onGetTemplate(): Template {
+        val list = ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("Saved location"))
+                    .addText(CarText.create("%.5f, %.5f".format(place.lat, place.lon)))
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("Fuel-stop reminder"))
+                    .addText(CarText.create("When parked, open EONIS on your phone to log fuel or an expense."))
+                    .build()
+            )
+            .build()
+        return ListTemplate.Builder()
+            .setTitle(place.title)
+            .setHeaderAction(Action.BACK)
+            .setSingleList(list)
+            .build()
     }
 }
