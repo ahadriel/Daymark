@@ -240,8 +240,8 @@ class MainActivity:ComponentActivity(){
      item{SectionTitle("APPEARANCE","Copper Horizon")}
      item{SettingPanel("Dark appearance","Switch between warm ivory and deep navy surfaces",dark,setDark)}
      item{InfoPanel(Icons.Filled.Palette,"Copper Horizon","Copper · amber · olive · ivory","The selected identity is applied throughout the native app.")}
-     item{SectionTitle("ACCOUNT & SYNC","Local-first storage")}
-     item{InfoPanel(Icons.Filled.CloudOff,"Device storage","Saved on this device","Native Supabase sign-in and cross-device sync still need to be connected. The web app's Supabase integration is untouched.")}
+     item{SectionTitle("ACCOUNT & SYNC","Supabase cloud account")}
+     item{CloudAccountPanel(context){refresh++}}
      item{SectionTitle("REMINDERS & DATA","Keep control of your data")}
      item{InfoPanel(Icons.Filled.NotificationsActive,"Trip tracking","Permission-based","Location tracking starts only after you explicitly start a trip. Stop it here at any time.")}
     }
@@ -276,3 +276,69 @@ class MainActivity:ComponentActivity(){
 @Composable private fun BalancePanel(name:String,balance:Double,opening:Double,income:Double,expense:Double){Panel{Text(name.uppercase(),fontSize=9.sp,letterSpacing=1.3.sp,color=Copper);Text("Current balance",fontSize=11.sp,color=Muted);Text(cash(balance),fontSize=31.sp,fontWeight=FontWeight.SemiBold);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Column(Modifier.weight(1f)){Text("OPENING",fontSize=9.sp,color=Muted);Text(cash(opening),fontSize=11.sp,fontWeight=FontWeight.SemiBold)};Column(Modifier.weight(1f)){Text("INCOME",fontSize=9.sp,color=Olive);Text(cash(income),fontSize=11.sp,fontWeight=FontWeight.SemiBold)};Column(Modifier.weight(1f)){Text("EXPENSES",fontSize=9.sp,color=Copper);Text(cash(expense),fontSize=11.sp,fontWeight=FontWeight.SemiBold)}}}}
 @Composable private fun SettingPanel(title:String,description:String,value:Boolean,onChange:(Boolean)->Unit){Panel{Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(title,fontWeight=FontWeight.SemiBold);Text(description,fontSize=11.sp,color=Muted)};Switch(value,onChange)}}}
 @Composable private fun EntryDialog(title:String,label:String,value:String,onValue:(String)->Unit,dismiss:()->Unit,save:()->Unit){AlertDialog(onDismissRequest=dismiss,title={Text(title)},text={OutlinedTextField(value,onValueChange=onValue,label={Text(label)},singleLine=true)},confirmButton={TextButton(onClick=save){Text("Save")}},dismissButton={TextButton(onClick=dismiss){Text("Cancel")}})}
+
+
+@Composable
+private fun CloudAccountPanel(context: Context, onSynced: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var signedEmail by remember { mutableStateOf(SupabaseBridge.signedInEmail(context).orEmpty()) }
+    var message by remember { mutableStateOf(if (signedEmail.isBlank()) "Sign in with the same EONIS account used on the web app." else "Connected as " + signedEmail) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Cloud, null, tint = Copper)
+            Text("  EONIS CLOUD", fontSize = 10.sp, letterSpacing = 1.4.sp, color = Copper, fontWeight = FontWeight.Bold)
+        }
+        if (signedEmail.isBlank()) {
+            OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Email") })
+            OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Password") }, visualTransformation = PasswordVisualTransformation())
+            Button(onClick = {
+                scope.launch {
+                    busy = true
+                    message = "Signing in and syncing your EONIS data…"
+                    try {
+                        message = SupabaseBridge.signIn(context, email, password)
+                        signedEmail = SupabaseBridge.signedInEmail(context).orEmpty()
+                        message = SupabaseBridge.sync(context)
+                        password = ""
+                        onSynced()
+                    } catch (error: Exception) {
+                        message = error.message ?: "Could not connect to Supabase."
+                    } finally { busy = false }
+                }
+            }, enabled = !busy && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) "Connecting…" else "Sign in and sync")
+            }
+        } else {
+            Text("Signed in as " + signedEmail, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = {
+                scope.launch {
+                    busy = true
+                    message = "Syncing your EONIS workspace…"
+                    try {
+                        message = SupabaseBridge.sync(context)
+                        onSynced()
+                    } catch (error: Exception) {
+                        message = error.message ?: "Cloud sync failed."
+                    } finally { busy = false }
+                }
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) "Syncing…" else "Sync now")
+            }
+            TextButton(onClick = {
+                scope.launch {
+                    busy = true
+                    runCatching { SupabaseBridge.signOut(context) }
+                    signedEmail = ""
+                    message = "Signed out. Your locally saved EONIS data remains on this device."
+                    busy = false
+                }
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+        }
+        Text(message, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Your saved session is encrypted with Android Keystore. Cloud access uses your Supabase account and row-level security.", fontSize = 10.sp, color = Muted)
+    }
+}
