@@ -35,12 +35,16 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
         val places = LocalData.places(carContext)
         val builder = ItemList.Builder()
         val trackingLabel = if (LocalData.tracking(carContext)) "tracking active" else "tracking paused"
+
         builder.addItem(
             Row.Builder()
                 .setTitle(CarText.create("Trip overview"))
                 .addText(CarText.create("%.1f km · %s".format(LocalData.tripKm(carContext), trackingLabel)))
+                .setBrowsable(true)
+                .setOnClickListener { screenManager.push(TripSummaryScreen(carContext)) }
                 .build()
         )
+
         places.take(8).forEach { place ->
             builder.addItem(
                 Row.Builder()
@@ -63,6 +67,55 @@ private class FuelPlacesScreen(carContext: CarContext) : Screen(carContext) {
             .setTitle("EONIS · Travel companion")
             .setHeaderAction(Action.APP_ICON)
             .setSingleList(builder.build())
+            .build()
+    }
+}
+
+private class TripSummaryScreen(carContext: CarContext) : Screen(carContext) {
+    override fun onGetTemplate(): Template {
+        val fuels = LocalData.fuels(carContext).sortedByDescending { it.time }
+        val spends = LocalData.spends(carContext).sortedByDescending { it.time }
+        val totalFuel = fuels.sumOf { it.cost }
+        val totalTravelSpend = spends.sumOf { it.amount }
+        val list = ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("Distance recorded"))
+                    .addText(CarText.create("%.1f km".format(LocalData.tripKm(carContext))))
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("Fuel logged"))
+                    .addText(CarText.create("%d fills · ₹%.0f".format(fuels.size, totalFuel)))
+                    .build()
+            )
+            .addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("Travel expenses"))
+                    .addText(CarText.create("%d entries · ₹%.0f".format(spends.size, totalTravelSpend)))
+                    .build()
+            )
+        fuels.take(3).forEach { fuel ->
+            list.addItem(
+                Row.Builder()
+                    .setTitle(CarText.create("Fuel · %.1f L".format(fuel.litres)))
+                    .addText(CarText.create("₹%.0f · %s".format(fuel.cost, java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(fuel.time)))))
+                    .build()
+            )
+        }
+        spends.take(3).forEach { spend ->
+            list.addItem(
+                Row.Builder()
+                    .setTitle(CarText.create(spend.category + " · " + spend.title))
+                    .addText(CarText.create("₹%.0f".format(spend.amount)))
+                    .build()
+            )
+        }
+        return ListTemplate.Builder()
+            .setTitle("EONIS · Trip summary")
+            .setHeaderAction(Action.BACK)
+            .setSingleList(list.build())
             .build()
     }
 }
