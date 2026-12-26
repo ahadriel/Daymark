@@ -30,5 +30,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.media3:media3-exoplayer:1.8.0")
+    implementation("androidx.media3:media3-session:1.8.0")
+    implementation("com.google.guava:guava:33.4.8-android")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
